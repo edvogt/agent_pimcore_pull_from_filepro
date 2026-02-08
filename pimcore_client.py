@@ -1,7 +1,7 @@
 # ============================================================================
 #  pimcore_client.py — Pimcore API Handler
-#  Version: 1.1.6
-#  CHANGES: Removed ProductType field from GraphQL query (not in schema), added enhanced logging
+#  Version: 1.2.0
+#  CHANGES: Migrated to ProdM07 — added new fields (MPN, ProductTitle, EarPartNumber, etc.)
 # ============================================================================
 import requests
 import logging
@@ -12,6 +12,30 @@ from pydantic import ValidationError
 from models import PimcoreProduct
 
 logger = logging.getLogger(__name__)
+
+# ProdM07 API field → TSV export column mapping
+PRODM07_TO_EXPORT_MAP = {
+    "MPN": "MPN",
+    "EarPartNumber": "EAR part#",
+    "ProductTitle": "New Invoice Description",
+    "Description_Medium": "Old Invoice Description",
+    "Comment": "comment",
+    "Cost": "Cost",
+    "Retail": "retail",
+    "WebPrice": "web price",
+    "PartPrefix": "Part# Prefix",
+    "BuyerOrType": "buyer/type",
+    "BrandName": "Descrip Vendor Name",
+    "Category": "category",
+    "upc": "Flag",
+    "ProductWebpage": "WAN LINK",
+    "LocalAreaNetworkLink": "LAN LINK",
+    "Weight": "weight(lbs)",
+    "MAP": "MAP",
+    "ImagePrimary": "IMAGE",
+    "CaptionText": "caption text",
+    "VendorStockNumber": "Sku",
+}
 
 class PimcoreClient:
     def __init__(self, base_url: str, endpoint_name: str, api_key: str):
@@ -258,7 +282,17 @@ class PimcoreClient:
                 Cost
                 BrandName
                 Model
-                VendorPartNumber
+                MPN
+                ProductTitle
+                EarPartNumber
+                LocalAreaNetworkLink
+                VendorNumber
+                VendorStockNumber
+                BuyerOrType
+                Category
+                Comment
+                CaptionText
+                Descripton_HTML
                 Description_Short
                 Description_Medium
                 Specifications_WYSIWYG
@@ -273,7 +307,7 @@ class PimcoreClient:
             }}
           }}
         }}"""
-        
+
         logger.info(f"Fetching ALL products (no filters) - limit: {limit}")
         
         try:
@@ -301,21 +335,15 @@ class PimcoreClient:
                 try:
                     node_data = item["node"].copy()
                     # Handle None values for optional string fields - convert to empty strings
-                    if node_data.get("Description_Short") is None:
-                        node_data["Description_Short"] = ""
-                    if node_data.get("Description_Medium") is None:
-                        node_data["Description_Medium"] = ""
-                    if node_data.get("Specifications_WYSIWYG") is None:
-                        node_data["Specifications_WYSIWYG"] = ""
-                    if node_data.get("WhatsInBox") is None:
-                        node_data["WhatsInBox"] = ""
+                    for str_field in ("Description_Short", "Description_Medium",
+                                      "Specifications_WYSIWYG", "WhatsInBox"):
+                        if node_data.get(str_field) is None:
+                            node_data[str_field] = ""
                     # Handle None values for numeric fields - convert to 0.0
-                    if node_data.get("WebPrice") is None:
-                        node_data["WebPrice"] = 0.0
-                    if node_data.get("MAP") is None:
-                        node_data["MAP"] = 0.0
-                    if node_data.get("Retail") is None:
-                        node_data["Retail"] = 0.0
+                    for num_field in ("WebPrice", "MAP", "Retail"):
+                        if node_data.get(num_field) is None:
+                            node_data[num_field] = 0.0
+                    # Extract ImagePrimary.id
                     if "ImagePrimary" in node_data and node_data.get("ImagePrimary"):
                         node_data["image_asset_id"] = node_data["ImagePrimary"].get("id")
                     else:
@@ -327,9 +355,9 @@ class PimcoreClient:
                 except Exception as e:
                     logger.error(f"Error processing product node: {e}")
                     continue
-            
+
             return products
-            
+
         except requests.RequestException as e:
             logger.error(f"API request error: {e}")
             return []
@@ -362,7 +390,17 @@ class PimcoreClient:
                 Cost
                 BrandName
                 Model
-                VendorPartNumber
+                MPN
+                ProductTitle
+                EarPartNumber
+                LocalAreaNetworkLink
+                VendorNumber
+                VendorStockNumber
+                BuyerOrType
+                Category
+                Comment
+                CaptionText
+                Descripton_HTML
                 Description_Short
                 Description_Medium
                 Specifications_WYSIWYG
@@ -423,21 +461,14 @@ class PimcoreClient:
                 try:
                     node_data = item["node"].copy()
                     # Handle None values for optional string fields - convert to empty strings
-                    if node_data.get("Description_Short") is None:
-                        node_data["Description_Short"] = ""
-                    if node_data.get("Description_Medium") is None:
-                        node_data["Description_Medium"] = ""
-                    if node_data.get("Specifications_WYSIWYG") is None:
-                        node_data["Specifications_WYSIWYG"] = ""
-                    if node_data.get("WhatsInBox") is None:
-                        node_data["WhatsInBox"] = ""
+                    for str_field in ("Description_Short", "Description_Medium",
+                                      "Specifications_WYSIWYG", "WhatsInBox"):
+                        if node_data.get(str_field) is None:
+                            node_data[str_field] = ""
                     # Handle None values for numeric fields - convert to 0.0
-                    if node_data.get("WebPrice") is None:
-                        node_data["WebPrice"] = 0.0
-                    if node_data.get("MAP") is None:
-                        node_data["MAP"] = 0.0
-                    if node_data.get("Retail") is None:
-                        node_data["Retail"] = 0.0
+                    for num_field in ("WebPrice", "MAP", "Retail"):
+                        if node_data.get(num_field) is None:
+                            node_data[num_field] = 0.0
                     # Extract ImagePrimary.id if it exists
                     if "ImagePrimary" in node_data and node_data.get("ImagePrimary"):
                         node_data["image_asset_id"] = node_data["ImagePrimary"].get("id")
@@ -463,8 +494,11 @@ class PimcoreClient:
         """Test method to fetch products without filter to see available fields."""
         query = """query($limit: Int) {
           getProdM07Listing(first: $limit) {
-            edges { node { id sku upc WebPrice MAP Retail BrandName Model VendorPartNumber 
-                           Description_Short Description_Medium Specifications_WYSIWYG WhatsInBox
+            edges { node { id sku upc WebPrice MAP Retail Cost BrandName Model MPN
+                           ProductTitle EarPartNumber LocalAreaNetworkLink VendorNumber
+                           VendorStockNumber BuyerOrType Category Comment CaptionText
+                           Descripton_HTML Description_Short Description_Medium
+                           Specifications_WYSIWYG WhatsInBox PartPrefix ProductWebpage Weight
                            ImagePrimary { id } } }
           }
         }"""
@@ -565,5 +599,5 @@ class PimcoreClient:
             logger.error(f"Asset download error for {asset_id}: {e}")
             return None
 # ============================================================================
-# End of pimcore_client.py — Version: 1.1.6
+# End of pimcore_client.py — Version: 1.2.0
 # ============================================================================

@@ -1,7 +1,7 @@
 # ============================================================================
 #  0_main.py — Pimcore Product Export Entry Point
-#  Version: 2.2.0
-#  Fetches products from Pimcore and exports to TSV for legacy invoice systems
+#  Version: 2.3.0
+#  Fetches ProdM07 products from Pimcore and exports to TSV for legacy invoice systems
 # ============================================================================
 import os
 import argparse
@@ -175,7 +175,8 @@ def main():
             logger.info(f"  SKU: {p.sku}")
             logger.info(f"  Brand: {p.brand_name}")
             logger.info(f"  Model: {p.model}")
-            logger.info(f"  Vendor Part Number: {p.vendor_part_number}")
+            logger.info(f"  MPN: {p.mpn}")
+            logger.info(f"  EAR Part#: {p.ear_part_number}")
             logger.info(f"  Image Asset ID: {p.image_asset_id}")
         return
 
@@ -196,5 +197,5 @@ def main():
 if __name__ == "__main__":
     main()
 # ============================================================================
-# End of 0_main.py — Version: 2.2.0
+# End of 0_main.py — Version: 2.3.0
 # ============================================================================

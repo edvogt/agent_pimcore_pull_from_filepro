@@ -1,7 +1,7 @@
 # ============================================================================
 #  sync_engine.py — Product Export Engine
-#  Version: 2.2.0
-#  Exports Pimcore products to tab-delimited TSV for legacy invoice systems
+#  Version: 2.3.0
+#  Exports Pimcore ProdM07 products to tab-delimited TSV for legacy invoice systems
 # ============================================================================
 import logging
 import csv
@@ -123,30 +123,30 @@ class SyncEngine:
                         text = ' '.join(unique_words)
                         return text.strip()
 
-                    # Prepare row data for legacy invoice systems
+                    # Prepare row data for legacy invoice systems (ProdM07 native fields with fallbacks)
                     row = {
-                        'MPN': p.vendor_part_number,
-                        'EAR part#': format_ear_part(p.sku),
-                        'New Invoice Description': sanitize_description(p.product_title, p.vendor_part_number, p.brand_name),
-                        'Old Invoice Description': sanitize_description(p.get_plain_text_description(), p.vendor_part_number, p.brand_name).replace(' for ', ' '),
-                        'comment': f'Pimcore asset: {p.id}',
+                        'MPN': p.mpn,
+                        'EAR part#': p.ear_part_number or format_ear_part(p.sku),
+                        'New Invoice Description': sanitize_description(p.product_title, p.mpn, p.brand_name),
+                        'Old Invoice Description': sanitize_description(p.get_plain_text_description(), p.mpn, p.brand_name).replace(' for ', ' '),
+                        'comment': p.comment_raw or f'Pimcore asset: {p.id}',
                         'Cost': p.cost or '',
                         'retail': p.selected_price,
                         'web price': p.web_price or '',
                         'Part# Prefix': p.part_prefix or '',
-                        'buyer/type': 'COM',
+                        'buyer/type': p.buyer_or_type or 'COM',
                         'Descrip Vendor Name': p.brand_name,
                         'Vendor#': p.part_prefix or '',
-                        'category': '950',
+                        'category': p.category_raw or '950',
                         'Flag': p.upc or '',
                         'WAN LINK': p.product_webpage or '',
-                        'LAN LINK': f'https://pimcore.ear.net/admin/login/deeplink?object_{p.id}_object',
+                        'LAN LINK': p.local_area_network_link or f'https://pimcore.ear.net/admin/login/deeplink?object_{p.id}_object',
                         'weight(lbs)': p.weight or '',
                         'MAP': p.map_price or '',
                         'IMAGE': '',
                         'CAP FILE': '',
-                        'caption text': '',
-                        'Sku': p.vendor_part_number,
+                        'caption text': p.caption_text or '',
+                        'Sku': p.mpn,
                         'UPC': p.upc or ''
                     }
                     
@@ -162,5 +162,5 @@ class SyncEngine:
             logger.error(f"Error writing CSV file: {e}")
             raise
 # ============================================================================
-# End of sync_engine.py — Version: 2.2.0
+# End of sync_engine.py — Version: 2.3.0
 # ============================================================================

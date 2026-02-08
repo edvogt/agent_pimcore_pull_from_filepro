@@ -1,7 +1,7 @@
 # ============================================================================
 #  models.py — Pydantic Data Models
-#  Version: 1.3.0
-#  CHANGES: Added None handling for optional fields, improved HTML sanitization, web_price fallback to retail_price
+#  Version: 1.4.0
+#  CHANGES: Migrated to ProdM07 — replaced VendorPartNumber with MPN, added ProdM07 native fields
 # ============================================================================
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -18,16 +18,26 @@ class PimcoreProduct(BaseModel):
     cost: Optional[float] = Field(None, alias="Cost")
     brand_name: str = Field(..., alias="BrandName")
     model: Optional[str] = Field(None, alias="Model")
-    vendor_part_number: str = Field(..., alias="VendorPartNumber")
+    mpn: str = Field(..., alias="MPN")
     description_short: Optional[str] = Field("", alias="Description_Short")
     description_medium: Optional[str] = Field("", alias="Description_Medium")
     specifications_wysiwyg: Optional[str] = Field("", alias="Specifications_WYSIWYG")
     whats_in_box: Optional[str] = Field("", alias="WhatsInBox")
-    product_type_raw: Optional[str] = Field(None, alias="ProductType")
     part_prefix: Optional[str] = Field(None, alias="PartPrefix")
     product_webpage: Optional[str] = Field(None, alias="ProductWebpage")
     weight: Optional[float] = Field(None, alias="Weight")
     image_asset_id: Optional[str] = None
+    # ProdM07 native fields
+    product_title_raw: Optional[str] = Field(None, alias="ProductTitle")
+    ear_part_number: Optional[str] = Field(None, alias="EarPartNumber")
+    local_area_network_link: Optional[str] = Field(None, alias="LocalAreaNetworkLink")
+    vendor_number: Optional[str] = Field(None, alias="VendorNumber")
+    vendor_stock_number: Optional[str] = Field(None, alias="VendorStockNumber")
+    buyer_or_type: Optional[str] = Field(None, alias="BuyerOrType")
+    category_raw: Optional[str] = Field(None, alias="Category")
+    comment_raw: Optional[str] = Field(None, alias="Comment")
+    caption_text: Optional[str] = Field(None, alias="CaptionText")
+    description_html: Optional[str] = Field(None, alias="Descripton_HTML")  # Note: typo in Pimcore schema
 
     @property
     def effective_web_price(self) -> float:
@@ -47,9 +57,11 @@ class PimcoreProduct(BaseModel):
 
     @property
     def product_title(self) -> str:
-        """Generates a product title (max 255 characters)."""
+        """Returns ProdM07 ProductTitle if available, else generates one (max 255 characters)."""
         TITLE_MAX = 255
-        model_val = self.model if self.model else self.vendor_part_number
+        if self.product_title_raw:
+            return self.product_title_raw[:TITLE_MAX]
+        model_val = self.model if self.model else self.mpn
         base_title = f"{self.brand_name} {model_val}"
         
         # If base title already exceeds limit, truncate it
@@ -105,5 +117,5 @@ class PimcoreProduct(BaseModel):
         plain = re.sub(r'\s+', ' ', plain)
         return plain.strip()
 # ============================================================================
-# End of models.py — Version: 1.3.0
+# End of models.py — Version: 1.4.0
 # ============================================================================

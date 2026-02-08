@@ -142,7 +142,7 @@ PIMCORE (Source)
 │   └─► Product Fields:
 │       • id, sku, upc
 │       • WebPrice, MAP, Retail
-│       • BrandName, Model, VendorPartNumber
+│       • BrandName, Model, MPN
 │       • Description_Short, Description_Medium
 │       • Specifications_WYSIWYG
 │       • ImagePrimary { id }
@@ -258,7 +258,7 @@ python 0_main.py --test-no-filter --max 3
 ### Environment Variables (`.env.export`)
 ```
 PIMCORE_BASE_URL=http://pimcore.ear.net
-PIMCORE_ENDPOINT_NAME=api_06
+PIMCORE_ENDPOINT_NAME=api_07
 PIMCORE_API_KEY=your_api_key
 ```
 
@@ -266,12 +266,13 @@ PIMCORE_API_KEY=your_api_key
 
 ## Version
 
-Current Version: **2.2.0**
+Current Version: **2.3.0**
 
-### Recent Changes (v2.2.0)
-- Pimcore-only: fetches product data and exports to TSV for legacy invoice systems
-- Renamed `product_title` property for generated titles (Brand + Model + Description)
-- Streamlined workflow with verbose and compact output modes
+### Recent Changes (v2.3.0)
+- Migrated from ProdM06 to ProdM07 class with `api_07` endpoint
+- Uses ProdM07 native fields: MPN, ProductTitle, EarPartNumber, LocalAreaNetworkLink, BuyerOrType, Category, Comment, CaptionText
+- Replaced VendorPartNumber with MPN throughout
+- Added PRODM07_TO_EXPORT_MAP field mapping dict in pimcore_client.py
 
 ---
 
