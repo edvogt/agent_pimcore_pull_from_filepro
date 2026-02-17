@@ -81,6 +81,7 @@ Pimcore GraphQL API (api_07) → PimcoreClient → PimcoreProduct (Pydantic) →
   - `get_sanitized_html()`: Combines Description_Medium + Specifications_WYSIWYG, unescapes HTML, converts `<h2>` → `<h3>`
   - `get_plain_text_description()`: Strips all HTML tags from Description_Medium only
 - ProdM07 native fields used directly in export: `EarPartNumber`, `LocalAreaNetworkLink`, `BuyerOrType`, `Category`, `Comment`, `CaptionText`
+- Additional ProdM07 fields in model but not currently exported: `VendorNumber`, `VendorStockNumber`
 
 ### SyncEngine (`sync_engine.py`)
 - Output: `exports/{prefix}-pimcore-export-{timestamp}.tsv` (tab-delimited, UTF-8)
